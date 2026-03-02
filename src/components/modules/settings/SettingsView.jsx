@@ -1,0 +1,176 @@
+import React, { useState } from 'react';
+import Card from '../../ui/Card';
+import useLocalStorage from '../../../hooks/useLocalStorage';
+import { User, Cloud, HardDriveDownload, Trash2, Smartphone, Monitor, Moon, Sun, MonitorSmartphone, Palette, LogOut, CheckCircle2 } from 'lucide-react';
+
+export default function SettingsView({ darkMode, setDarkMode }) {
+    const [themePreference, setThemePreference] = useLocalStorage('utility_theme_pref', 'system');
+    const [syncEnabled, setSyncEnabled] = useLocalStorage('utility_sync_enabled', false);
+
+    const handleClearData = () => {
+        if (window.confirm("Are you sure you want to delete all local data? This action cannot be undone.")) {
+            localStorage.clear();
+            window.location.reload();
+        }
+    };
+
+    const handleExportData = () => {
+        const data = JSON.stringify(localStorage);
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `utility-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+    };
+
+    return (
+        <div className="flex flex-col gap-6 animate-fade-in pb-8">
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                {/* Profile & Account Settings */}
+                <div className="lg:col-span-2 flex flex-col gap-6">
+                    <Card title={
+                        <div className="flex items-center gap-2">
+                            <User className="w-5 h-5 text-blue-500" />
+                            <span>Account Profile</span>
+                        </div>
+                    }>
+                        <div className="flex flex-col sm:flex-row gap-4 items-center">
+                            <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-slate-400 to-slate-600 flex items-center justify-center text-white text-3xl font-bold shadow-lg shadow-slate-500/30">
+                                U
+                            </div>
+                            <div className="flex-1 w-full text-center sm:text-left">
+                                <h3 className="text-xl font-bold text-slate-800 dark:text-white">Local User</h3>
+                                <p className="text-slate-500">Personal Account</p>
+                                <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-semibold">
+                                    <CheckCircle2 className="w-3.5 h-3.5" /> Offline Mode
+                                </div>
+                            </div>
+                        </div>
+                    </Card>
+
+                    <Card title={
+                        <div className="flex items-center gap-2">
+                            <Cloud className="w-5 h-5 text-indigo-500" />
+                            <span>Cloud Sync & Devices</span>
+                        </div>
+                    }>
+                        <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">
+                            Keep your data synchronized across your PC and mobile devices.
+                        </p>
+
+                        <div className="flex items-center justify-between p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl bg-slate-50 dark:bg-slate-900/40">
+                            <div>
+                                <h4 className="font-bold text-slate-800 dark:text-slate-200">Enable Cloud Sync</h4>
+                                <p className="text-xs text-slate-500 mt-0.5">Automatically back up data to the cloud.</p>
+                            </div>
+                            <label className="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" className="sr-only peer" checked={syncEnabled} onChange={() => setSyncEnabled(!syncEnabled)} />
+                                <div className="w-14 h-7 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-500 dark:peer-checked:bg-green-500"></div>
+                            </label>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-4">
+                            <div className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl flex items-center gap-3">
+                                <Monitor className="w-8 h-8 text-slate-400" />
+                                <div>
+                                    <p className="font-bold text-sm text-slate-800 dark:text-slate-200">Windows PC</p>
+                                    <p className="text-[10px] text-emerald-500 uppercase tracking-widest font-bold">Current Device</p>
+                                </div>
+                            </div>
+                            <div className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl flex items-center gap-3 opacity-50 cursor-not-allowed">
+                                <Smartphone className="w-8 h-8 text-slate-400" />
+                                <div>
+                                    <p className="font-bold text-sm text-slate-800 dark:text-slate-200">Add Device</p>
+                                    <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Requires Sync</p>
+                                </div>
+                            </div>
+                        </div>
+                    </Card>
+                </div>
+
+                {/* Preferences & System */}
+                <div className="lg:col-span-1 flex flex-col gap-6">
+                    <Card title={
+                        <div className="flex items-center gap-2">
+                            <Palette className="w-5 h-5 text-amber-500" />
+                            <span>Appearance</span>
+                        </div>
+                    }>
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Theme Preference</label>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <button
+                                        onClick={() => { setThemePreference('light'); setDarkMode(false); }}
+                                        className={`flex flex-col items-center justify-center py-3 border-2 rounded-xl transition-all ${themePreference === 'light' ? 'border-amber-500 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400' : 'border-slate-100 dark:border-slate-800 text-slate-500 hover:border-slate-300 dark:hover:border-slate-700'}`}
+                                    >
+                                        <Sun className="w-5 h-5 mb-1" />
+                                        <span className="text-xs font-bold">Light</span>
+                                    </button>
+                                    <button
+                                        onClick={() => { setThemePreference('dark'); setDarkMode(true); }}
+                                        className={`flex flex-col items-center justify-center py-3 border-2 rounded-xl transition-all ${themePreference === 'dark' ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'border-slate-100 dark:border-slate-800 text-slate-500 hover:border-slate-300 dark:hover:border-slate-700'}`}
+                                    >
+                                        <Moon className="w-5 h-5 mb-1" />
+                                        <span className="text-xs font-bold">Dark</span>
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            setThemePreference('system');
+                                            const isSystemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                                            setDarkMode(isSystemDark);
+                                        }}
+                                        className={`flex flex-col items-center justify-center py-3 border-2 rounded-xl transition-all ${themePreference === 'system' ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400' : 'border-slate-100 dark:border-slate-800 text-slate-500 hover:border-slate-300 dark:hover:border-slate-700'}`}
+                                    >
+                                        <MonitorSmartphone className="w-5 h-5 mb-1" />
+                                        <span className="text-xs font-bold">System</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </Card>
+
+                    <Card title={
+                        <div className="flex items-center gap-2">
+                            <HardDriveDownload className="w-5 h-5 text-emerald-500" />
+                            <span>Data Management</span>
+                        </div>
+                    }>
+                        <div className="space-y-3">
+                            <button
+                                onClick={handleExportData}
+                                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-600 transition-all group"
+                            >
+                                <div className="flex flex-col text-left">
+                                    <span className="font-bold text-sm text-slate-800 dark:text-slate-200 group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Export Backup</span>
+                                    <span className="text-xs text-slate-500">Download your data as JSON</span>
+                                </div>
+                                <HardDriveDownload className="w-5 h-5 text-slate-400 group-hover:text-emerald-500" />
+                            </button>
+
+                            <div className="h-px bg-slate-100 dark:bg-slate-800 my-4"></div>
+
+                            <button
+                                onClick={handleClearData}
+                                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-red-100 dark:border-red-900/30 bg-red-50/50 dark:bg-red-900/10 hover:bg-red-100 dark:hover:bg-red-900/40 transition-all group"
+                            >
+                                <div className="flex flex-col text-left">
+                                    <span className="font-bold text-sm text-red-600 dark:text-red-400">Clear All Data</span>
+                                    <span className="text-xs text-red-500/70">Reset app entirely</span>
+                                </div>
+                                <Trash2 className="w-5 h-5 text-red-500" />
+                            </button>
+                        </div>
+                    </Card>
+
+                    <button className="w-full py-3 px-4 flex justify-center items-center gap-2 text-slate-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl font-bold transition-colors">
+                        <LogOut className="w-5 h-5" /> Sign Out
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
