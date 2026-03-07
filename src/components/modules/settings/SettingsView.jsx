@@ -2,12 +2,30 @@ import React, { useState } from 'react';
 import Card from '../../ui/Card';
 import useLocalStorage from '../../../hooks/useLocalStorage';
 import { useAuth } from '../../../contexts/AuthContext';
-import { User, Cloud, HardDriveDownload, Trash2, Smartphone, Monitor, Moon, Sun, MonitorSmartphone, Palette, CheckCircle2 } from 'lucide-react';
+import { User, Cloud, HardDriveDownload, Trash2, Smartphone, Monitor, Moon, Sun, MonitorSmartphone, Palette, CheckCircle2, Laptop } from 'lucide-react';
+
+// Helper to determine device type from User-Agent
+const getDeviceType = () => {
+    if (typeof window === 'undefined') return { name: 'Unknown Device', icon: Monitor };
+
+    const ua = navigator.userAgent;
+    if (/(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua)) {
+        return { name: 'Tablet (iPad/Android)', icon: MonitorSmartphone };
+    }
+    if (/Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/.test(ua)) {
+        return { name: 'Mobile Phone', icon: Smartphone };
+    }
+    if (ua.includes('Mac')) return { name: 'Mac Computer', icon: Laptop };
+    if (ua.includes('Win')) return { name: 'Windows PC', icon: Monitor };
+    if (ua.includes('Linux')) return { name: 'Linux OS', icon: Monitor };
+
+    return { name: 'Desktop Browser', icon: Monitor };
+};
 
 export default function SettingsView({ darkMode, setDarkMode }) {
     const { user } = useAuth();
     const [themePreference, setThemePreference] = useLocalStorage('utility_theme_pref', 'system');
-    const [syncEnabled, setSyncEnabled] = useLocalStorage('utility_sync_enabled', true);
+    const device = getDeviceType();
 
     const handleClearData = () => {
         if (window.confirm("Are you sure you want to delete all local data? This action cannot be undone.")) {
@@ -60,34 +78,31 @@ export default function SettingsView({ darkMode, setDarkMode }) {
                         </div>
                     }>
                         <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">
-                            Your data is automatically synchronized via Supabase Database.
+                            Your data is automatically synchronized via Supabase Database across all your devices.
                         </p>
 
-                        <div className="flex items-center justify-between p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl bg-slate-50 dark:bg-slate-900/40">
-                            <div>
-                                <h4 className="font-bold text-slate-800 dark:text-slate-200">Enable Cloud Sync</h4>
-                                <p className="text-xs text-slate-500 mt-0.5">Automatically back up data to the cloud.</p>
+                        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="p-4 border-2 border-indigo-100 dark:border-indigo-900/50 bg-indigo-50/50 dark:bg-indigo-900/20 rounded-xl flex items-center gap-3 relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-12 h-12 bg-indigo-500 rounded-bl-full opacity-10"></div>
+                                <device.icon className="w-8 h-8 text-indigo-500 relative z-10" />
+                                <div className="relative z-10">
+                                    <p className="font-bold text-sm text-slate-800 dark:text-slate-200">{device.name}</p>
+                                    <p className="text-[10px] text-emerald-500 uppercase tracking-widest font-bold flex items-center gap-1 mt-0.5">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        Active Now
+                                    </p>
+                                </div>
                             </div>
-                            <label className="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" className="sr-only peer" checked={syncEnabled} onChange={() => setSyncEnabled(!syncEnabled)} />
-                                <div className="w-14 h-7 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-500 dark:peer-checked:bg-green-500"></div>
-                            </label>
-                        </div>
 
-                        <div className="mt-4 grid grid-cols-2 gap-4">
                             <div className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl flex items-center gap-3">
-                                <Monitor className="w-8 h-8 text-slate-400" />
-                                <div>
-                                    <p className="font-bold text-sm text-slate-800 dark:text-slate-200">Windows PC</p>
-                                    <p className="text-[10px] text-emerald-500 uppercase tracking-widest font-bold">Current Device</p>
+                                <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                                    <Cloud className="w-4 h-4 text-slate-400" />
                                 </div>
-                            </div>
-                            <div className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl flex items-center gap-3 opacity-50 cursor-not-allowed">
-                                <Smartphone className="w-8 h-8 text-slate-400" />
-                                <div>
-                                    <p className="font-bold text-sm text-slate-800 dark:text-slate-200">Add Device</p>
-                                    <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Requires Sync</p>
+                                <div className="flex-1">
+                                    <p className="font-bold text-sm text-slate-800 dark:text-slate-200">Other Devices</p>
+                                    <p className="text-xs text-slate-500 mt-0.5">Synced automatically</p>
                                 </div>
+                                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                             </div>
                         </div>
                     </Card>
