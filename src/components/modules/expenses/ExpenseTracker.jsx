@@ -186,7 +186,7 @@ export default function ExpenseTracker() {
                                 onClick={() => { setTempBudget(totalBudget.toString()); setIsEditingBudget(true); }}
                                 className="text-indigo-300 hover:text-white bg-white/5 hover:bg-white/10 p-2 rounded-xl backdrop-blur-md transition-colors border border-transparent hover:border-white/10 flex items-center gap-2 text-xs font-bold"
                             >
-                                <span className="hidden sm:inline">Monthly Income</span>
+                                <span className="hidden sm:inline">Update Balance</span>
                                 <Pencil className="w-3.5 h-3.5" />
                             </button>
                         )}
