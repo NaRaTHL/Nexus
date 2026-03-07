@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import Card from '../../ui/Card';
 import useLocalStorage from '../../../hooks/useLocalStorage';
 import { useExpenses } from '../../../hooks/useExpenses';
+import { useProfile } from '../../../hooks/useProfile';
 import { Utensils, Car, Lightbulb, Home, ShoppingBag, HeartPulse, GraduationCap, Plane, Wallet, Box, Trash2, Receipt, Edit2, X, Pencil, Eye, EyeOff, PlusCircle, MinusCircle, ArrowRightLeft } from 'lucide-react';
 
 const CATEGORIES = [
@@ -32,16 +33,17 @@ export default function ExpenseTracker() {
     const [deleteConfirmId, setDeleteConfirmId] = useState(null);
 
     // Budget State
-    const [totalBudget, setTotalBudget] = useLocalStorage('utility_monthly_budget', 5000);
+    const { profile, loading: profileLoading, updateBalance } = useProfile();
+    const totalBudget = profile ? profile.starting_balance : 5000;
     const [isEditingBudget, setIsEditingBudget] = useState(false);
     const [tempBudget, setTempBudget] = useState(totalBudget.toString());
     const [isBalanceVisible, setIsBalanceVisible] = useLocalStorage('utility_balance_visibility_pref', false);
     const [isIncomeVisible, setIsIncomeVisible] = useLocalStorage('utility_income_visibility_pref', false);
 
-    const handleSaveBudget = () => {
+    const handleSaveBudget = async () => {
         const val = parseFloat(tempBudget);
         if (!isNaN(val) && val >= 0) {
-            setTotalBudget(val);
+            await updateBalance(val);
         }
         setIsEditingBudget(false);
     };
