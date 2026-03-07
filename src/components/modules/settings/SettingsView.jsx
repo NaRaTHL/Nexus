@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import Card from '../../ui/Card';
 import useLocalStorage from '../../../hooks/useLocalStorage';
 import { useAuth } from '../../../contexts/AuthContext';
-import { User, Cloud, HardDriveDownload, Trash2, Smartphone, Monitor, Moon, Sun, MonitorSmartphone, Palette, CheckCircle2, Laptop } from 'lucide-react';
+import { useActiveDevices } from '../../../hooks/useActiveDevices';
+import { User, Cloud, HardDriveDownload, Trash2, Smartphone, Monitor, Moon, Sun, MonitorSmartphone, Palette, CheckCircle2, Laptop, Clock } from 'lucide-react';
 
 // Helper to determine device type from User-Agent
 const getDeviceType = () => {
@@ -22,10 +23,21 @@ const getDeviceType = () => {
     return { name: 'Desktop Browser', icon: Monitor };
 };
 
+const getIconForDeviceName = (name) => {
+    if (name.includes('Tablet')) return MonitorSmartphone;
+    if (name.includes('Phone')) return Smartphone;
+    if (name.includes('Mac')) return Laptop;
+    if (name.includes('Windows') || name.includes('Linux') || name.includes('Desktop')) return Monitor;
+    return Cloud;
+};
+
 export default function SettingsView({ darkMode, setDarkMode }) {
     const { user } = useAuth();
     const [themePreference, setThemePreference] = useLocalStorage('utility_theme_pref', 'system');
     const device = getDeviceType();
+    const { devices } = useActiveDevices(device.name);
+
+    const otherDevices = devices.filter(d => d.device_name !== device.name);
 
     const handleClearData = () => {
         if (window.confirm("Are you sure you want to delete all local data? This action cannot be undone.")) {
@@ -94,16 +106,31 @@ export default function SettingsView({ darkMode, setDarkMode }) {
                                 </div>
                             </div>
 
-                            <div className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                                    <Cloud className="w-4 h-4 text-slate-400" />
+                            {otherDevices.length === 0 ? (
+                                <div className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl flex items-center justify-center gap-2 text-slate-400">
+                                    <Cloud className="w-5 h-5" />
+                                    <span className="text-sm font-medium">No other devices found</span>
                                 </div>
-                                <div className="flex-1">
-                                    <p className="font-bold text-sm text-slate-800 dark:text-slate-200">Other Devices</p>
-                                    <p className="text-xs text-slate-500 mt-0.5">Synced automatically</p>
-                                </div>
-                                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                            </div>
+                            ) : (
+                                otherDevices.map(d => {
+                                    const DeviceIcon = getIconForDeviceName(d.device_name);
+                                    return (
+                                        <div key={d.id} className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                                                <DeviceIcon className="w-4 h-4 text-slate-500" />
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="font-bold text-sm text-slate-800 dark:text-slate-200">{d.device_name}</p>
+                                                <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                                                    <Clock className="w-3 h-3" />
+                                                    {new Date(d.last_active).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                                                </p>
+                                            </div>
+                                            <CheckCircle2 className="w-5 h-5 text-slate-300 dark:text-slate-700" />
+                                        </div>
+                                    );
+                                })
+                            )}
                         </div>
                     </Card>
                 </div>
