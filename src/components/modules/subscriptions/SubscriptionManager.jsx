@@ -1,12 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import Card from '../../ui/Card';
-import useLocalStorage from '../../../hooks/useLocalStorage';
+import { useSubscriptions } from '../../../hooks/useSubscriptions';
 import { Plus, CalendarClock, Pencil, Trash2, Tag } from 'lucide-react';
 
 export default function SubscriptionManager() {
-    // Keep using the same storage key to not lose user data completely, 
-    // though the shape will change slightly. We'll add fallbacks for legacy data.
-    const [subscriptions, setSubscriptions] = useLocalStorage('utility_subscriptions', []);
+    const { subscriptions, loading, addSubscription, updateSubscription, deleteSubscription } = useSubscriptions();
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
 
@@ -19,35 +17,27 @@ export default function SubscriptionManager() {
 
     const [formData, setFormData] = useState(initialFormState);
 
-    const handleSave = (e) => {
+    const handleSave = async (e) => {
         e.preventDefault();
         if (!formData.serviceName || !formData.cost || isNaN(formData.cost)) return;
 
         const baseColor = '#6366f1'; // Default Indigo
 
         if (editingId) {
-            setSubscriptions(prev => prev.map(sub =>
-                sub.id === editingId ? {
-                    ...sub,
-                    name: formData.serviceName,
-                    cost: parseFloat(formData.cost),
-                    buyDate: formData.buyDate,
-                    durationMonths: parseInt(formData.durationMonths, 10),
-                    // remove legacy fields to clean up
-                    cycle: undefined,
-                    nextPaymentDate: undefined
-                } : sub
-            ));
+            await updateSubscription(editingId, {
+                name: formData.serviceName,
+                cost: parseFloat(formData.cost),
+                buy_date: formData.buyDate,
+                duration_months: parseInt(formData.durationMonths, 10),
+            });
         } else {
-            const newSub = {
-                id: Date.now().toString(),
+            await addSubscription({
                 name: formData.serviceName,
                 color: baseColor,
                 cost: parseFloat(formData.cost),
-                buyDate: formData.buyDate,
-                durationMonths: parseInt(formData.durationMonths, 10)
-            };
-            setSubscriptions(prev => [...prev, newSub]);
+                buy_date: formData.buyDate,
+                duration_months: parseInt(formData.durationMonths, 10)
+            });
         }
 
         setFormData(initialFormState);
@@ -56,22 +46,21 @@ export default function SubscriptionManager() {
     };
 
     const handleEdit = (sub) => {
-        // Fallbacks for legacy data that might not have buyDate or durationMonths
-        const defaultDate = sub.nextPaymentDate || new Date().toISOString().split('T')[0];
+        const defaultDate = sub.buy_date || new Date().toISOString().split('T')[0];
 
         setFormData({
             serviceName: sub.name,
             cost: sub.cost,
-            buyDate: sub.buyDate || defaultDate,
-            durationMonths: sub.durationMonths || (sub.cycle === 'yearly' ? 12 : 1)
+            buyDate: defaultDate,
+            durationMonths: sub.duration_months || 1
         });
         setEditingId(sub.id);
         setShowForm(true);
     };
 
-    const handleDelete = (id) => {
+    const handleDelete = async (id) => {
         if (window.confirm('Delete this subscription?')) {
-            setSubscriptions(prev => prev.filter(sub => sub.id !== id));
+            await deleteSubscription(id);
         }
     };
 
@@ -80,9 +69,8 @@ export default function SubscriptionManager() {
         today.setHours(0, 0, 0, 0);
 
         return subscriptions.map(sub => {
-            // Support legacy data implicitly
-            const bDate = sub.buyDate || sub.nextPaymentDate || new Date().toISOString().split('T')[0];
-            const duration = sub.durationMonths || (sub.cycle === 'yearly' ? 12 : 1);
+            const bDate = sub.buy_date || new Date().toISOString().split('T')[0];
+            const duration = sub.duration_months || 1;
 
             let nextDate = new Date(bDate);
             nextDate.setMonth(nextDate.getMonth() + duration);

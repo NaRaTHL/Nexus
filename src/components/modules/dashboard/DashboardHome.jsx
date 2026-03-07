@@ -1,17 +1,17 @@
 import React, { useMemo } from 'react';
 import Card from '../../ui/Card';
-import useLocalStorage from '../../../hooks/useLocalStorage';
+import { useExpenses } from '../../../hooks/useExpenses';
+import { useVisas } from '../../../hooks/useVisas';
+import { useTasks } from '../../../hooks/useTasks';
+import { useSubscriptions } from '../../../hooks/useSubscriptions';
 import { CreditCard, PlaneTakeoff, RefreshCcw, CheckSquare } from 'lucide-react';
 
 export default function DashboardHome() {
-    // Load data from local storage
-    const [expenses] = useLocalStorage('utility_expenses', []);
-    const [visaDetails] = useLocalStorage('utility_visa_details', {
-        type: 'Tourist Visa (TR)',
-        deadline: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
-    });
-    const [subscriptions] = useLocalStorage('utility_subscriptions', []);
-    const [todos] = useLocalStorage('utility_todos', []);
+    // Load data from Supabase hooks
+    const { expenses } = useExpenses();
+    const { visaDetails } = useVisas();
+    const { subscriptions } = useSubscriptions();
+    const { tasks: todos } = useTasks();
 
     // Calculate current month's expenses
     const thisMonthTotal = useMemo(() => {
@@ -31,6 +31,7 @@ export default function DashboardHome() {
 
     // Calculate visa days remaining
     const visaTimeLeft = useMemo(() => {
+        if (!visaDetails) return { expired: false, days: 0 };
         const now = new Date();
         const deadlineDate = new Date(visaDetails.deadline);
         deadlineDate.setHours(23, 59, 59, 999);
@@ -41,12 +42,13 @@ export default function DashboardHome() {
             expired: false,
             days: Math.floor(difference / (1000 * 60 * 60 * 24))
         };
-    }, [visaDetails.deadline]);
+    }, [visaDetails?.deadline]);
 
     // Calculate report days remaining
     const reportTimeLeft = useMemo(() => {
+        if (!visaDetails) return { expired: false, days: 0 };
         const now = new Date();
-        const reportDate = visaDetails.reportDate || new Date(new Date().setDate(new Date().getDate() + 90)).toISOString().split('T')[0];
+        const reportDate = visaDetails.report_date || new Date(new Date().setDate(new Date().getDate() + 90)).toISOString().split('T')[0];
         const reportDeadlineDate = new Date(reportDate);
         reportDeadlineDate.setHours(23, 59, 59, 999);
         const reportDiff = reportDeadlineDate - now;
@@ -56,17 +58,14 @@ export default function DashboardHome() {
             expired: false,
             days: Math.floor(reportDiff / (1000 * 60 * 60 * 24))
         };
-    }, [visaDetails.reportDate]);
+    }, [visaDetails?.report_date]);
 
     // ... (rest remains same until return statement)
 
     // Get active subscriptions (top 2 by cost)
     const topSubscriptions = useMemo(() => {
         return [...subscriptions].sort((a, b) => {
-            // normalize to monthly cost for fair comparison
-            const costA = a.cycle === 'yearly' ? a.cost / 12 : a.cost;
-            const costB = b.cycle === 'yearly' ? b.cost / 12 : b.cost;
-            return costB - costA;
+            return b.cost - a.cost;
         }).slice(0, 2);
     }, [subscriptions]);
 
@@ -77,7 +76,7 @@ export default function DashboardHome() {
             if (priorityWeight[a.priority] !== priorityWeight[b.priority]) {
                 return priorityWeight[b.priority] - priorityWeight[a.priority];
             }
-            return new Date(b.createdAt) - new Date(a.createdAt);
+            return new Date(b.created_at) - new Date(a.created_at);
         }).slice(0, 2);
     }, [todos]);
 

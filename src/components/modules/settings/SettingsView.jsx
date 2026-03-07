@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import Card from '../../ui/Card';
 import useLocalStorage from '../../../hooks/useLocalStorage';
-import { User, Cloud, HardDriveDownload, Trash2, Smartphone, Monitor, Moon, Sun, MonitorSmartphone, Palette, LogOut, CheckCircle2 } from 'lucide-react';
+import { useAuth } from '../../../contexts/AuthContext';
+import { User, Cloud, HardDriveDownload, Trash2, Smartphone, Monitor, Moon, Sun, MonitorSmartphone, Palette, CheckCircle2 } from 'lucide-react';
 
 export default function SettingsView({ darkMode, setDarkMode }) {
+    const { user } = useAuth();
     const [themePreference, setThemePreference] = useLocalStorage('utility_theme_pref', 'system');
-    const [syncEnabled, setSyncEnabled] = useLocalStorage('utility_sync_enabled', false);
+    const [syncEnabled, setSyncEnabled] = useLocalStorage('utility_sync_enabled', true);
 
     const handleClearData = () => {
         if (window.confirm("Are you sure you want to delete all local data? This action cannot be undone.")) {
@@ -42,10 +44,10 @@ export default function SettingsView({ darkMode, setDarkMode }) {
                                 U
                             </div>
                             <div className="flex-1 w-full text-center sm:text-left">
-                                <h3 className="text-xl font-bold text-slate-800 dark:text-white">Local User</h3>
+                                <h3 className="text-xl font-bold text-slate-800 dark:text-white">{user?.email || 'Authenticated User'}</h3>
                                 <p className="text-slate-500">Personal Account</p>
-                                <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-semibold">
-                                    <CheckCircle2 className="w-3.5 h-3.5" /> Offline Mode
+                                <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                                    <Cloud className="w-3.5 h-3.5" /> Cloud Synced
                                 </div>
                             </div>
                         </div>
@@ -58,7 +60,7 @@ export default function SettingsView({ darkMode, setDarkMode }) {
                         </div>
                     }>
                         <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">
-                            Keep your data synchronized across your PC and mobile devices.
+                            Your data is automatically synchronized via Supabase Database.
                         </p>
 
                         <div className="flex items-center justify-between p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl bg-slate-50 dark:bg-slate-900/40">
@@ -165,10 +167,6 @@ export default function SettingsView({ darkMode, setDarkMode }) {
                             </button>
                         </div>
                     </Card>
-
-                    <button className="w-full py-3 px-4 flex justify-center items-center gap-2 text-slate-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl font-bold transition-colors">
-                        <LogOut className="w-5 h-5" /> Sign Out
-                    </button>
                 </div>
             </div>
         </div>

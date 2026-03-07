@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import Card from '../../ui/Card';
 import useLocalStorage from '../../../hooks/useLocalStorage';
+import { useExpenses } from '../../../hooks/useExpenses';
 import { Utensils, Car, Lightbulb, Home, ShoppingBag, HeartPulse, GraduationCap, Plane, Wallet, Box, Trash2, Receipt, Edit2, X, Pencil, Eye, EyeOff, PlusCircle, MinusCircle, ArrowRightLeft } from 'lucide-react';
 
 const CATEGORIES = [
@@ -17,7 +18,7 @@ const CATEGORIES = [
 ];
 
 export default function ExpenseTracker() {
-    const [expenses, setExpenses] = useLocalStorage('utility_expenses', []);
+    const { expenses, loading, addExpense, updateExpense, deleteExpense } = useExpenses();
     const [formData, setFormData] = useState({
         type: 'expense',
         amount: '',
@@ -45,12 +46,11 @@ export default function ExpenseTracker() {
         setIsEditingBudget(false);
     };
 
-    const handleAddExpense = (e) => {
+    const handleAddExpense = async (e) => {
         e.preventDefault();
         if (!formData.amount || isNaN(formData.amount)) return;
 
         const newExpense = {
-            id: editingId || Date.now().toString(),
             type: formData.type,
             amount: parseFloat(formData.amount),
             category: formData.type === 'income' ? 'other' : formData.category,
@@ -61,18 +61,10 @@ export default function ExpenseTracker() {
         };
 
         if (editingId) {
-            setExpenses(prev => prev.map(exp => exp.id === editingId ? newExpense : exp).sort((a, b) => {
-                const dateA = new Date(`${a.date}T${a.time}`);
-                const dateB = new Date(`${b.date}T${b.time}`);
-                return dateB - dateA;
-            }));
+            await updateExpense(editingId, newExpense);
             setEditingId(null);
         } else {
-            setExpenses(prev => [newExpense, ...prev].sort((a, b) => {
-                const dateA = new Date(`${a.date}T${a.time}`);
-                const dateB = new Date(`${b.date}T${b.time}`);
-                return dateB - dateA;
-            }));
+            await addExpense(newExpense);
         }
 
         setFormData({
@@ -113,8 +105,8 @@ export default function ExpenseTracker() {
         });
     };
 
-    const handleDeleteExpense = (id) => {
-        setExpenses(prev => prev.filter(exp => exp.id !== id));
+    const handleDeleteExpense = async (id) => {
+        await deleteExpense(id);
         setDeleteConfirmId(null);
     };
 

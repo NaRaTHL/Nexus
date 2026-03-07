@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import Card from '../../ui/Card';
-import useLocalStorage from '../../../hooks/useLocalStorage';
+import { useTasks } from '../../../hooks/useTasks';
 import { Calendar, Trash2, Check, Pencil, Plus, ListTodo } from 'lucide-react';
 
 export default function TodoList() {
-    const [tasks, setTasks] = useLocalStorage('utility_todos', []);
+    const { tasks, loading, addTask, updateTask, deleteTask } = useTasks();
     const [filter, setFilter] = useState('all'); // all, pending, completed
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
@@ -17,30 +17,24 @@ export default function TodoList() {
 
     const [newTask, setNewTask] = useState(initialFormState);
 
-    const handleSaveTask = (e) => {
+    const handleSaveTask = async (e) => {
         e.preventDefault();
         if (!newTask.text.trim()) return;
 
         if (editingId) {
-            setTasks(prev => prev.map(task =>
-                task.id === editingId ? {
-                    ...task,
-                    text: newTask.text.trim(),
-                    priority: newTask.priority,
-                    deadline: newTask.deadline
-                } : task
-            ));
+            await updateTask(editingId, {
+                text: newTask.text.trim(),
+                priority: newTask.priority,
+                deadline: newTask.deadline
+            });
             setEditingId(null);
         } else {
-            const task = {
-                id: Date.now().toString(),
+            await addTask({
                 text: newTask.text.trim(),
                 priority: newTask.priority,
                 deadline: newTask.deadline,
-                completed: false,
-                createdAt: new Date().toISOString()
-            };
-            setTasks(prev => [task, ...prev]);
+                completed: false
+            });
         }
 
         setNewTask(initialFormState);
@@ -58,13 +52,10 @@ export default function TodoList() {
     };
 
     const toggleTask = (id) => {
-        setTasks(prev => prev.map(task =>
-            task.id === id ? { ...task, completed: !task.completed } : task
-        ));
-    };
-
-    const deleteTask = (id) => {
-        setTasks(prev => prev.filter(task => task.id !== id));
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+            updateTask(id, { completed: !task.completed });
+        }
     };
 
     const filteredTasks = useMemo(() => {
@@ -84,7 +75,7 @@ export default function TodoList() {
             if (a.deadline) return -1;
             if (b.deadline) return 1;
 
-            return new Date(b.createdAt) - new Date(a.createdAt);
+            return new Date(b.created_at) - new Date(a.created_at);
         });
     }, [tasks, filter]);
 
